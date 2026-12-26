@@ -1,0 +1,23 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Runtime state / secrets / snapshots
+state/
+snapshot/
+decrypted/
+config.env
+passphrase.json
+keys.json
+*.log
+
+# Local exports
+export*.jsonl
+wechat-qr.png

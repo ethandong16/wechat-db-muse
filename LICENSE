@@ -1,0 +1,42 @@
+MIT License
+
+Copyright (c) 2026 wxdump-muse contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Third-party notices
+-------------------
+
+The SQLCipher 4 page format, WeChat 4.x schema knowledge, ELF xref analysis and
+GDB breakpoint approach were informed by these MIT-licensed projects (code in
+this repository was rewritten for this project; no source files were copied):
+
+  extract-wechat-messages-linux
+  Copyright (c) 2026 Juan Boullosa
+  https://github.com/boujuan/extract-wechat-messages-linux
+  Licensed under the MIT License (full text above).
+
+  wcdb-key-tool
+  Copyright (c) 2025 CloudDreamAI / TANGandXUE
+  https://github.com/TANGandXUE/wcdb-key-tool
+  Licensed under the MIT License (full text above).
+
+Runtime dependencies (installed by pip, not vendored):
+  cryptography (Apache-2.0 / BSD), zstandard (BSD), sqlcipher3-binary (MIT
+  binding / SQLCipher BSD license).
