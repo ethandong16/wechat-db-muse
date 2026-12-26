@@ -8,6 +8,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import paths
+from .paths import ensure_private_dir
 
 KEEP_FIELDS = (
     "id", "chat", "chatType", "sender", "text", "ts", "iso",
@@ -36,9 +37,14 @@ def append_inbox(records: list[dict], tz_name: str = "Asia/Shanghai") -> dict:
 
     appended = 0
     new_records: list[dict] = []
+    ensure_private_dir(inbox_dir)
     for day, items in sorted(by_date.items()):
         path = inbox_dir / f"{day}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chmod(path.parent, 0o700)
+        except OSError:
+            pass
         existing_ids: set[str] = set()
         if path.exists():
             with path.open("r", encoding="utf-8", errors="replace") as fh:
@@ -62,11 +68,15 @@ def append_inbox(records: list[dict], tz_name: str = "Asia/Shanghai") -> dict:
                 new_records.append(record)
             fh.flush()
             os.fsync(fh.fileno())
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
     return {"appended": appended, "new_records": new_records}
 
 
 def write_batch(state_dir: Path, records: list[dict], meta: dict | None = None) -> Path:
-    state_dir.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(state_dir)
     payload = {
         "pulled_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "count": len(records),
@@ -78,6 +88,10 @@ def write_batch(state_dir: Path, records: list[dict], meta: dict | None = None) 
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, path)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
     return path
 
 
@@ -93,3 +107,7 @@ def save_json(path: Path, data) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(tmp, path)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass

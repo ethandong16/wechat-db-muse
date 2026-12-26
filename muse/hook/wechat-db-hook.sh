@@ -6,6 +6,7 @@
 # interaction, no network. Silent unless the DB changed since the last sync,
 # then wake the agent (with a cooldown so failed syncs don't spam).
 set -euo pipefail
+umask 077
 
 if [ -z "${HATCH_HOOK_RUNTIME:-}" ] || [ ! -r "${HATCH_HOOK_RUNTIME}" ]; then
   echo "wechat-db: HATCH_HOOK_RUNTIME is missing/unreadable" >&2
@@ -60,6 +61,7 @@ fi
 
 STATE_DIR="${HATCH_HOOK_STATE_DIR:-$HOME/hooks/state/wechat-db}"
 mkdir -p "$STATE_DIR" 2>/dev/null || true
+chmod 700 "$STATE_DIR" 2>/dev/null || true
 LAST_WAKE_FILE="$STATE_DIR/last_wake"
 COOLDOWN="${WECHAT_HOOK_COOLDOWN:-120}"
 now="$(date +%s)"

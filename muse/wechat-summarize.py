@@ -509,6 +509,10 @@ def main() -> int:
         else home / "workspace" / "daily"
     )
     out_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(out_dir, 0o700)
+    except OSError:
+        pass
 
     me_names = csv_env("ME_NAMES")
     my_names = csv_env("MY_NAMES")
@@ -542,6 +546,10 @@ def main() -> int:
             out_file = out_dir / f"{day}.md"
             tmp = out_file.with_suffix(".md.tmp")
             tmp.write_text(markdown, encoding="utf-8")
+            try:
+                os.chmod(tmp, 0o600)
+            except OSError:
+                pass
             os.replace(tmp, out_file)
 
         batch_items, _, batch_stats = classify_records(
@@ -569,6 +577,10 @@ def main() -> int:
     out_file = out_dir / f"{day}.md"
     tmp = out_file.with_suffix(".md.tmp")
     tmp.write_text(markdown, encoding="utf-8")
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
     os.replace(tmp, out_file)
 
     if args.no_chat:

@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from .discover import Account
+from .paths import ensure_private_dir
 
 SNAPSHOT_MARKER = ".snapshot.json"
 
@@ -28,8 +29,10 @@ def snapshot_account(account: Account, root: Path, retries: int = 2) -> Path:
     """Mirror account/db_storage to root/<account_name>/db_storage. Returns the
     snapshot account directory."""
     src = account.account_dir
+    ensure_private_dir(root)
     dst = root / account.name
     dst.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(dst)
     try:
         dst.chmod(0o700)
     except OSError:
@@ -107,7 +110,9 @@ def snapshot_signature(db_storage: Path) -> str:
             name = path.name
             if not name.startswith("message_"):
                 continue
-            if not (name.endswith(".db") or name.endswith(".db-wal") or name.endswith(".db-shm")):
+            # -shm is a shared-memory index that churns on reads; excluding it
+            # avoids wake-ups that are not caused by new messages.
+            if not (name.endswith(".db") or name.endswith(".db-wal")):
                 continue
             try:
                 st = path.stat()

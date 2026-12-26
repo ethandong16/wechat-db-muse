@@ -5,6 +5,7 @@
 #   bash ~/workspace/wechat-relay/run.sh
 #   bash ~/workspace/wechat-relay/run.sh --force      # summarize whole day even if no new messages
 set -uo pipefail
+umask 077
 
 export TZ="${WECHAT_TZ:-Asia/Shanghai}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,6 +19,7 @@ fi
 
 STATE_DIR="$HOME/workspace/wechat-relay/state"
 mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR" 2>/dev/null || true
 
 CLI="${WXD_CLI:-$HOME/workspace/wechat-db/venv/bin/wxdump-muse}"
 if [ ! -x "$CLI" ]; then

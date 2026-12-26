@@ -64,6 +64,19 @@ def _csv(value: str | None) -> tuple[str, ...]:
     return tuple(p.strip() for p in (value or "").split(",") if p.strip())
 
 
+def _guard_snapshot(path: Path) -> Path:
+    """Refuse to open a database that is not inside our snapshot directory.
+
+    Decryption/query code must only ever see copies; the live WeChat data dir
+    must never be opened by SQLCipher (which could create/touch WAL files).
+    """
+    root = paths.snapshot_root().resolve()
+    resolved = path.resolve()
+    if root != resolved and root not in resolved.parents:
+        raise RuntimeError(f"refusing to open database outside snapshot dir: {resolved}")
+    return resolved
+
+
 def _db_paths(account: discover.Account) -> list[Path]:
     out: list[Path] = []
     contact = account.db_storage / "contact" / "contact.db"
@@ -250,6 +263,7 @@ def cmd_sync(args) -> int:
     try:
         account = _discover(args)
         snap = snapshot.snapshot_account(account, paths.snapshot_root())
+        _guard_snapshot(snap)
     except (discover.DiscoveryError, RuntimeError) as exc:
         _error(str(exc))
         return EXIT_DISCOVERY
@@ -265,6 +279,7 @@ def cmd_sync(args) -> int:
         return EXIT_NO_KEY
 
     state_dir = paths.state_dir()
+    paths.ensure_private_dir(state_dir)
     sync_state = state.load_json(state_dir / "sync-state.json", {})
     now = datetime.now()
     since = None
@@ -355,6 +370,7 @@ def cmd_decrypt(args) -> int:
             snap = snapshot.snapshot_account(account, paths.snapshot_root())
         else:
             snap = paths.snapshot_root() / account.name
+        _guard_snapshot(snap)
     except (discover.DiscoveryError, RuntimeError) as exc:
         _error(str(exc))
         return EXIT_DISCOVERY
@@ -366,6 +382,7 @@ def cmd_decrypt(args) -> int:
         return EXIT_NO_KEY
 
     out_dir = Path(args.out).expanduser() if args.out else paths.plain_db_dir()
+    paths.ensure_private_dir(out_dir)
     db_root = snap / "db_storage"
     ok_files: list[str] = []
     failed_files: list[str] = []
@@ -403,6 +420,7 @@ def cmd_dump(args) -> int:
     try:
         account = _discover(args)
         snap = snapshot.snapshot_account(account, paths.snapshot_root())
+        _guard_snapshot(snap)
     except (discover.DiscoveryError, RuntimeError) as exc:
         _error(str(exc))
         return EXIT_DISCOVERY

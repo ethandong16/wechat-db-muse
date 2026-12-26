@@ -227,6 +227,38 @@ _GDB_SCRIPT = textwrap.dedent(
 )
 
 
+def _resume_if_stopped(pid: int) -> bool:
+    """After killing the tracer, make sure WeChat isn't left in T state."""
+    import signal
+    import time
+
+    for _ in range(10):
+        try:
+            status = Path(f"/proc/{pid}/status").read_text()
+        except OSError:
+            return False
+        state = ""
+        tracer = 0
+        for line in status.splitlines():
+            if line.startswith("State:"):
+                state = line.split(":", 1)[1].strip()[:1]
+            elif line.startswith("TracerPid:"):
+                try:
+                    tracer = int(line.split(":", 1)[1].strip() or 0)
+                except ValueError:
+                    tracer = 0
+        if tracer == 0:
+            if state in ("T", "t"):
+                try:
+                    os.kill(pid, signal.SIGCONT)
+                    return True
+                except OSError:
+                    return False
+            return False
+        time.sleep(0.2)
+    return False
+
+
 def capture_passphrase(pid: int, binary_path: Path, hook_offset: int, timeout: int = 180) -> bytes:
     """Attach GDB, wait for the WCDB KDF call at login, read the passphrase.
 
@@ -244,20 +276,28 @@ def capture_passphrase(pid: int, binary_path: Path, hook_offset: int, timeout: i
         script.write_text(
             _GDB_SCRIPT.format(pid=pid, breakpoint_addr=breakpoint_addr), encoding="utf-8"
         )
+        proc = subprocess.Popen(
+            ["gdb", "-q", "--nx", "-batch", "-x", str(script)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
         try:
-            proc = subprocess.run(
-                ["gdb", "-q", "--nx", "-batch", "-x", str(script)],
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-            )
+            stdout, stderr = proc.communicate(timeout=timeout)
         except subprocess.TimeoutExpired as exc:
+            proc.kill()
+            try:
+                proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            resumed = _resume_if_stopped(pid)
             raise CaptureError(
                 f"timed out after {timeout}s waiting for the passphrase derivation. "
-                "Make sure WeChat was logged out and logged back in during capture."
+                "Make sure WeChat was logged out and logged back in during capture. "
+                f"({'WeChat was stopped by the tracer and has been resumed' if resumed else 'WeChat was not left stopped'})"
             ) from exc
 
-    combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    combined = (stdout or "") + "\n" + (stderr or "")
     match = re.search(r"WECHAT_PASSPHRASE=([0-9a-fA-F]{64})", combined)
     if match:
         return bytes.fromhex(match.group(1).lower())

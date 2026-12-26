@@ -50,6 +50,9 @@ bash ~/workspace/wechat-relay/run.sh --force
 Muse 上跑微信（含无显示器 Xvfb + 二维码截图）、hook / 定时任务注册、VM 重建恢复与排错：
 见 [`docs/muse-deployment.md`](docs/muse-deployment.md)。
 
+**风控与降低风险**（推荐“微信留在稳定主机、Muse 只离线读快照”的部署模式）：
+见 [`docs/risk.md`](docs/risk.md)。
+
 ## CLI
 
 | 命令 | 作用 |
@@ -93,9 +96,9 @@ src/wxdump_muse/          核心包
   state.py                inbox JSONL / batch 状态
   cli.py                  wxdump-muse 命令
 muse/                      Muse 侧：run.sh、wechat-summarize.py、hook 探针、cron prompt、配置模板
-scripts/                   install.sh、headless 启动与二维码截图
-tests/                     22 个单元测试（合成 SQLCipher 库 + 真实 ELF 断点定位）
-docs/                      实现原理、Muse 部署指南
+scripts/                   install.sh、push-snapshot.sh、headless 启动与二维码截图
+tests/                     26 个单元测试（合成 SQLCipher 库 + 真实 ELF 断点定位）
+docs/                      实现原理、Muse 部署指南、风控说明
 examples/                  样例 inbox 与日报输出
 ```
 
@@ -115,6 +118,9 @@ JSONL 联动摘要；账号发现与快照签名；真实微信二进制的 ELF 
 ## 安全与隐私
 
 - 只读：不注入、不 hook 微信、不改数据库/二进制、不关闭微信、不模拟界面、不用云端微信或第三方协议。
+- 采集端与处理端可分离：`scripts/push-snapshot.sh` 把加密 `xwechat_files` 同步给 Muse，Muse 无需登录微信（见 `docs/risk.md`）。
+- 降噪与防抖：`peek` 忽略 `-shm`；hook 120 秒冷却；`wechat-muse-launch.sh` 300 秒启动冷却；`capture-key` 超时会恢复被调试器停住的微信。
+- 权限：snapshot/inbox/daily/decrypted/state 目录 0700、文件 0600；`sync`/`decrypt`/`dump` 只打开 snapshot 副本，拒绝线上数据库路径。
 - 唯一一次进程访问是 `capture-key` 的 GDB 断点读内存后立即 detach；需要 root / `CAP_SYS_PTRACE`。
 - `~/.config/wechat-db-reader/`（0700）：`passphrase.json`、`keys.json` 0600；
   `sudo -E` 时自动 chown 回原用户。

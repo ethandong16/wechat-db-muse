@@ -44,6 +44,7 @@ install -m 644 "$SRC/muse/hook/hook-definition.json" "$RELAY/hook-definition.jso
 install -m 755 "$SRC/muse/hook/wechat-db-hook.sh" "$HOME/hooks/scripts/wechat-db-hook.sh"
 install -m 755 "$SRC/scripts/wechat-muse-launch.sh" "$DEST/wechat-muse-launch.sh"
 install -m 755 "$SRC/scripts/wechat-qr.sh" "$DEST/wechat-qr.sh"
+install -m 755 "$SRC/scripts/push-snapshot.sh" "$DEST/push-snapshot.sh"
 
 if [ ! -f "$CONF_DIR/config.env" ]; then
   install -m 600 "$SRC/muse/config.example.env" "$CONF_DIR/config.env"

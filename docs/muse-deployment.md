@@ -29,6 +29,8 @@ bash scripts/install.sh
 ## 3. 在 Muse 上跑微信
 
 - 有桌面/浏览器桌面：直接打开微信登录即可。
+- **降低账号风控风险**：优先考虑把微信留在稳定网络的主机、只把加密快照同步给 Muse 的部署方式，
+  见 [`risk.md`](risk.md)。如果必须在 Muse 上登录，见该文档第 4 节与 `wechat-muse-launch.sh` 的启动冷却。
 - 无显示器（headless）：
 
 ```bash

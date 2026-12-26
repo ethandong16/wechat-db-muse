@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import xml.etree.ElementTree as ET
@@ -111,6 +112,10 @@ def export_plain_database(src: Path, key: bytes, dst: Path) -> None:
     """Export a WAL-consistent plaintext SQLite copy using sqlcipher_export()."""
     _require_sqlcipher()
     dst.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(dst.parent, 0o700)
+    except OSError:
+        pass
     for suffix in ("", "-wal", "-shm"):
         try:
             Path(str(dst) + suffix).unlink()
@@ -124,6 +129,10 @@ def export_plain_database(src: Path, key: bytes, dst: Path) -> None:
         conn.execute("DETACH DATABASE plain")
     finally:
         conn.close()
+    try:
+        os.chmod(dst, 0o600)
+    except OSError:
+        pass
 
 
 # ---------------------------------------------------------------------------
